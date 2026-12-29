@@ -1,0 +1,68 @@
+{
+  "mappings": [
+    {
+      "name": "studio member stu-001",
+      "request": { "method": "GET", "urlPath": "/studio/v1/members/stu-001" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "id": "stu-001", "full_name": "Ana Exemplo", "email": "ana@example.com", "tax_id": "000.111.222-33", "active": true }
+      }
+    },
+    {
+      "name": "studio member stu-003, the one for whom the ERP is down",
+      "request": { "method": "GET", "urlPath": "/studio/v1/members/stu-003" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "id": "stu-003", "full_name": "Bruno Exemplo", "email": "bruno@example.com", "tax_id": "000.000.005-03", "active": true }
+      }
+    },
+    {
+      "name": "studio unknown member",
+      "priority": 10,
+      "request": { "method": "GET", "urlPathPattern": "/studio/v1/members/.+" },
+      "response": { "status": 404, "headers": { "Content-Type": "application/json" }, "jsonBody": { "error": "member not found" } }
+    },
+    {
+      "name": "studio session cls-101",
+      "request": { "method": "GET", "urlPath": "/studio/v1/sessions/cls-101" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "jsonBody": { "id": "cls-101", "name": "Vinyasa Iniciante", "kind": "yoga", "starts_at": "2099-12-01T07:00:00-03:00", "capacity": 12, "booked": 7, "price_cents": 15000 }
+      }
+    },
+    {
+      "name": "studio unknown session",
+      "priority": 10,
+      "request": { "method": "GET", "urlPathPattern": "/studio/v1/sessions/.+" },
+      "response": { "status": 404, "headers": { "Content-Type": "application/json" }, "jsonBody": { "error": "session not found" } }
+    },
+    {
+      "name": "studio hold a seat",
+      "request": { "method": "POST", "urlPath": "/studio/v1/bookings" },
+      "response": {
+        "status": 201,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"booking_id\":\"rsv-{{randomValue length=8 type='NUMERIC'}}\",\"member_id\":\"{{jsonPath request.body '$.member_id'}}\",\"session_id\":\"{{jsonPath request.body '$.session_id'}}\",\"state\":\"held\",\"hold_expires_at\":\"2099-11-21T10:15:00-03:00\"}",
+        "transformers": ["response-template"]
+      }
+    },
+    {
+      "name": "studio confirm a booking",
+      "request": { "method": "POST", "urlPathPattern": "/studio/v1/bookings/rsv-[a-z0-9]+/confirm" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"booking_id\":\"{{request.pathSegments.[3]}}\",\"member_id\":null,\"session_id\":null,\"state\":\"confirmed\",\"hold_expires_at\":null}",
+        "transformers": ["response-template"]
+      }
+    },
+    {
+      "name": "studio cancel a booking",
+      "request": { "method": "DELETE", "urlPathPattern": "/studio/v1/bookings/rsv-[a-z0-9]+" },
+      "response": { "status": 204 }
+    }
+  ]
+}

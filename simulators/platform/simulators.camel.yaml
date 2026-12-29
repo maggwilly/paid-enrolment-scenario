@@ -1,0 +1,184 @@
+# The three simulated systems as one Camel integration: the studio, the payment processor
+# and the ERP. Same answers as the WireMock mappings of ../mappings.
+- route:
+    id: studio-member
+    from:
+      uri: platform-http:/studio/v1/members/{id}
+      parameters:
+        httpMethodRestrict: GET
+      steps:
+        - log: "sim studio GET member ${header.id}"
+        - setHeader:
+            name: Content-Type
+            constant: application/json
+        - choice:
+            when:
+              - simple: "${header.id} == 'stu-001'"
+                steps:
+                  - setBody:
+                      constant: '{"id":"stu-001","full_name":"Ana Exemplo","email":"ana@example.com","tax_id":"000.111.222-33","active":true}'
+              - simple: "${header.id} == 'stu-003'"
+                steps:
+                  - setBody:
+                      constant: '{"id":"stu-003","full_name":"Bruno Exemplo","email":"bruno@example.com","tax_id":"000.000.005-03","active":true}'
+            otherwise:
+              steps:
+                - setHeader:
+                    name: CamelHttpResponseCode
+                    constant: 404
+                - setBody:
+                    constant: '{"error":"member not found"}'
+
+- route:
+    id: studio-session
+    from:
+      uri: platform-http:/studio/v1/sessions/{id}
+      parameters:
+        httpMethodRestrict: GET
+      steps:
+        - log: "sim studio GET session ${header.id}"
+        - setHeader:
+            name: Content-Type
+            constant: application/json
+        - choice:
+            when:
+              - simple: "${header.id} == 'cls-101'"
+                steps:
+                  - setBody:
+                      constant: '{"id":"cls-101","name":"Vinyasa Iniciante","kind":"yoga","starts_at":"2099-12-01T07:00:00-03:00","capacity":12,"booked":7,"price_cents":15000}'
+            otherwise:
+              steps:
+                - setHeader:
+                    name: CamelHttpResponseCode
+                    constant: 404
+                - setBody:
+                    constant: '{"error":"session not found"}'
+
+- route:
+    id: studio-hold
+    from:
+      uri: platform-http:/studio/v1/bookings
+      parameters:
+        httpMethodRestrict: POST
+      steps:
+        - log: "sim studio POST booking, key ${header.Idempotency-Key}"
+        - setProperty:
+            name: rnd
+            simple: "${random(10000000,99999999)}"
+        - transform:
+            jq:
+              expression: '{booking_id: ("rsv-" + property("rnd")), member_id: .member_id, session_id: .session_id, state: "held", hold_expires_at: "2099-11-21T10:15:00-03:00"}'
+        - marshal:
+            json: {}
+        - setHeader:
+            name: Content-Type
+            constant: application/json
+        - setHeader:
+            name: CamelHttpResponseCode
+            constant: 201
+
+- route:
+    id: studio-confirm
+    from:
+      uri: platform-http:/studio/v1/bookings/{id}/confirm
+      parameters:
+        httpMethodRestrict: POST
+      steps:
+        - log: "sim studio POST confirm ${header.id}, key ${header.Idempotency-Key}"
+        - setHeader:
+            name: Content-Type
+            constant: application/json
+        - setBody:
+            simple: '{"booking_id":"${header.id}","member_id":null,"session_id":null,"state":"confirmed","hold_expires_at":null}'
+
+- route:
+    id: studio-cancel
+    from:
+      uri: platform-http:/studio/v1/bookings/{id}
+      parameters:
+        httpMethodRestrict: DELETE
+      steps:
+        - log: "sim studio DELETE booking ${header.id}"
+        - setHeader:
+            name: CamelHttpResponseCode
+            constant: 204
+        - setBody:
+            constant: ""
+
+- route:
+    id: processor-payment
+    from:
+      uri: platform-http:/processor/v1/payments
+      parameters:
+        httpMethodRestrict: POST
+      steps:
+        - setProperty:
+            name: rnd
+            simple: "${random(10000000,99999999)}"
+        - setProperty:
+            name: token
+            jq:
+              expression: .payment_method.card_token
+              resultType: java.lang.String
+        - log: "sim processor POST payment, card ${exchangeProperty.token}, key ${header.Idempotency-Key}"
+        - choice:
+            when:
+              - simple: "${exchangeProperty.token} == 'tok-test-0001'"
+                steps:
+                  - transform:
+                      jq:
+                        expression: '{payment_id: ("pay-" + property("rnd")), merchant_reference: .merchant_reference, status: "captured", amount_minor: .amount_minor, currency: .currency}'
+                  - setHeader:
+                      name: CamelHttpResponseCode
+                      constant: 201
+              - simple: "${exchangeProperty.token} == 'tok-test-declined'"
+                steps:
+                  - transform:
+                      jq:
+                        expression: '{payment_id: ("pay-" + property("rnd")), merchant_reference: .merchant_reference, status: "declined", decline_code: "insufficient_funds", amount_minor: .amount_minor, currency: .currency}'
+                  - setHeader:
+                      name: CamelHttpResponseCode
+                      constant: 402
+            otherwise:
+              steps:
+                - transform:
+                    jq:
+                      expression: '{error: "unknown card token"}'
+                - setHeader:
+                    name: CamelHttpResponseCode
+                    constant: 404
+        - marshal:
+            json: {}
+        - setHeader:
+            name: Content-Type
+            constant: application/json
+
+- route:
+    id: erp-title
+    from:
+      uri: platform-http:/finerp/erp/v1/titulos
+      parameters:
+        httpMethodRestrict: POST
+      steps:
+        - setProperty:
+            name: customer
+            jq:
+              expression: .CD_CLIENTE
+              resultType: java.lang.String
+        - log: "sim erp POST title, customer ${exchangeProperty.customer}"
+        - choice:
+            when:
+              - simple: "${exchangeProperty.customer} == '00000000503'"
+                steps:
+                  - setHeader:
+                      name: CamelHttpResponseCode
+                      constant: 503
+                  - setBody:
+                      constant: ""
+            otherwise:
+              steps:
+                - setHeader:
+                    name: Content-Type
+                    constant: application/json
+                - setBody:
+                    simple: '{"COD_RETORNO":"000","MSG":"OK","NR_DOCUMENTO":"${random(100000,999999)}","ST_TITULO":"A"}'

@@ -1,0 +1,32 @@
+{
+  "mappings": [
+    {
+      "name": "processor accepts the card",
+      "request": {
+        "method": "POST",
+        "urlPath": "/processor/v1/payments",
+        "bodyPatterns": [ { "matchesJsonPath": "$.payment_method[?(@.card_token == 'tok-test-0001')]" } ]
+      },
+      "response": {
+        "status": 201,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"payment_id\":\"pay-{{randomValue length=8 type='NUMERIC'}}\",\"merchant_reference\":\"{{jsonPath request.body '$.merchant_reference'}}\",\"status\":\"captured\",\"amount_minor\":{{jsonPath request.body '$.amount_minor'}},\"currency\":\"{{jsonPath request.body '$.currency'}}\"}",
+        "transformers": ["response-template"]
+      }
+    },
+    {
+      "name": "processor declines the card",
+      "request": {
+        "method": "POST",
+        "urlPath": "/processor/v1/payments",
+        "bodyPatterns": [ { "matchesJsonPath": "$.payment_method[?(@.card_token == 'tok-test-declined')]" } ]
+      },
+      "response": {
+        "status": 402,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"payment_id\":\"pay-{{randomValue length=8 type='NUMERIC'}}\",\"merchant_reference\":\"{{jsonPath request.body '$.merchant_reference'}}\",\"status\":\"declined\",\"decline_code\":\"insufficient_funds\",\"amount_minor\":{{jsonPath request.body '$.amount_minor'}},\"currency\":\"{{jsonPath request.body '$.currency'}}\"}",
+        "transformers": ["response-template"]
+      }
+    }
+  ]
+}

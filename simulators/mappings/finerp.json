@@ -1,0 +1,25 @@
+{
+  "mappings": [
+    {
+      "name": "ERP registers the title",
+      "priority": 5,
+      "request": { "method": "POST", "urlPath": "/finerp/erp/v1/titulos" },
+      "response": {
+        "status": 200,
+        "headers": { "Content-Type": "application/json" },
+        "body": "{\"COD_RETORNO\":\"000\",\"MSG\":\"OK\",\"NR_DOCUMENTO\":\"{{randomValue length=6 type='NUMERIC'}}\",\"ST_TITULO\":\"A\"}",
+        "transformers": ["response-template"]
+      }
+    },
+    {
+      "name": "ERP is down for the customer 00000000503",
+      "priority": 1,
+      "request": {
+        "method": "POST",
+        "urlPath": "/finerp/erp/v1/titulos",
+        "bodyPatterns": [ { "matchesJsonPath": "$[?(@.CD_CLIENTE == '00000000503')]" } ]
+      },
+      "response": { "status": 503 }
+    }
+  ]
+}
