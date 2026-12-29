@@ -18,7 +18,7 @@ The scenario is described in [Taking a paid enrolment across four systems](https
 | `run-local.sh` | starts the four applications on one machine |
 | `schema/` | the diagram, in English and in French, with its draw.io source |
 
-The four applications are not in this repository. They are in [maggwilly/mule-api-led-camel](https://github.com/maggwilly/mule-api-led-camel), under `apps/`: `enrollment-papi` for the enrolment, `studio-sapi`, `payments-sapi` and `finerp-sapi` for the access to each system. The runs below used its commit `44f6ce4`.
+The four applications are not in this repository. They are in [maggwilly/mule-api-led-camel](https://github.com/maggwilly/mule-api-led-camel), under `apps/`: `enrollment-papi` for the enrolment, `studio-sapi`, `payments-sapi` and `finerp-sapi` for the access to each system. The local run described below used its commit `44f6ce4`.
 
 ## What you need
 
@@ -31,6 +31,7 @@ The four applications are not in this repository. They are in [maggwilly/mule-ap
 ```bash
 # 1. the four applications
 git clone https://github.com/maggwilly/mule-api-led-camel.git
+git -C mule-api-led-camel checkout 44f6ce4
 for app in studio-sapi payments-sapi finerp-sapi enrollment-papi; do
   mvn -q -B -f mule-api-led-camel/apps/$app/pom.xml package -DskipTests
 done
@@ -38,7 +39,7 @@ done
 # 2. the three simulated systems, on port 9090 of this machine only
 docker compose -f simulators/compose.yaml up -d
 
-# 3. start the applications (ports 8082 to 8085)
+# 3. start the applications, each on the port of its own settings (8082 for the enrolment)
 export STUDIO_APIKEY=any PROCESSOR_APIKEY=any FINERP_PASSWORD=any SAPI_CLIENTSECRET=any
 bash run-local.sh mule-api-led-camel logs
 ```
@@ -48,6 +49,8 @@ The first argument of `run-local.sh` is the folder of the clone, the second is t
 Each application needs one secret to start. The simulators accept any value, which is why `any` is enough here. Do not write a real value in a file.
 
 The first request after startup is slower than the next ones.
+
+These files ran on 28 December 2026. The sequence above was not replayed from a fresh clone of this repository.
 
 ## The three journeys
 
