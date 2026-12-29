@@ -80,3 +80,7 @@ The three journeys gave the expected answers on 28 December 2026, once on a loca
 kill $(cat logs/*.pid)
 docker compose -f simulators/compose.yaml down
 ```
+
+## Licence
+
+MIT, see [LICENSE](LICENSE).
